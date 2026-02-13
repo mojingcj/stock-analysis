@@ -22,6 +22,11 @@ from tqdm import tqdm
 from multiprocessing import Pool, RLock, freeze_support
 import func
 import user_config as ucfg
+import warnings
+
+# === 关闭警告 ===
+warnings.simplefilter(action='ignore', category=FutureWarning)
+pd.options.mode.chained_assignment = None
 
 
 def check_files_exist():
@@ -95,21 +100,26 @@ def update_lday():
 
 
 def qfq(file_list, df_gbbq, cw_dict, tqdm_position=None, start_date="", end_date=""):
-    tq = tqdm(file_list, leave=False, position=tqdm_position)
-    for filename in tq:
-        # process_info = f'[{(file_list.index(filename) + 1):>4}/{str(len(file_list))}] {filename}'
-        df_bfq = pd.read_csv(ucfg.tdx['csv_lday'] + os.sep + filename, index_col=None, encoding='gbk',
-                             dtype={'code': str})
-        df_qfq = func.make_fq(filename[:-4], df_bfq, df_gbbq, cw_dict, start_date, end_date)
-        # lefttime_tick = int((time.time() - starttime_tick) / (file_list.index(filename) + 1) * (len(file_list) - (file_list.index(filename) + 1)))
-        if len(df_qfq) > 0:  # 返回值大于0，表示有更新
-            df_qfq.to_csv(ucfg.tdx['csv_lday'] + os.sep + filename, index=False, encoding='gbk')
-            df_qfq.to_pickle(ucfg.tdx['pickle'] + os.sep + filename[:-4] + '.pkl')
-            tq.set_description(filename + "复权完成")
-        #     print(f'{process_info} 复权完成 已用{(time.time() - starttime_tick):.2f}秒 剩余预计{lefttime_tick}秒')
-        else:
-            tq.set_description(filename + "无需更新")
-        #     print(f'{process_info} 无需更新 已用{(time.time() - starttime_tick):.2f}秒 剩余预计{lefttime_tick}秒')
+    try:
+        tq = tqdm(file_list, leave=False, position=tqdm_position)
+        for filename in tq:
+            # process_info = f'[{(file_list.index(filename) + 1):>4}/{str(len(file_list))}] {filename}'
+            df_bfq = pd.read_csv(ucfg.tdx['csv_lday'] + os.sep + filename, index_col=None, encoding='gbk',
+                                dtype={'code': str})
+            df_qfq = func.make_fq(filename[:-4], df_bfq, df_gbbq, cw_dict, start_date, end_date)
+            # lefttime_tick = int((time.time() - starttime_tick) / (file_list.index(filename) + 1) * (len(file_list) - (file_list.index(filename) + 1)))
+            if len(df_qfq) > 0:  # 返回值大于0，表示有更新
+                df_qfq.to_csv(ucfg.tdx['csv_lday'] + os.sep + filename, index=False, encoding='gbk')
+                df_qfq.to_pickle(ucfg.tdx['pickle'] + os.sep + filename[:-4] + '.pkl')
+                tq.set_description(filename + "复权完成")
+            #     print(f'{process_info} 复权完成 已用{(time.time() - starttime_tick):.2f}秒 剩余预计{lefttime_tick}秒')
+            else:
+                tq.set_description(filename + "无需更新")
+            #     print(f'{process_info} 无需更新 已用{(time.time() - starttime_tick):.2f}秒 剩余预计{lefttime_tick}秒')
+        tq.close()
+    except Exception as e:
+        print(f"处理文件 {filename} 时出错: {e}")
+    return 0
 
 
 if __name__ == '__main__':
@@ -156,19 +166,37 @@ if __name__ == '__main__':
             t_num = int(os.cpu_count() / 1.5)
         else:
             t_num = os.cpu_count() - 2
-
+        
+        print("cpu count: ", os.cpu_count(), flush=True)
+        print("thread num: ", t_num, flush=True)
+        
         div, mod = int(len(file_list) / t_num), len(file_list) % t_num
         freeze_support()  # for Windows support
         tqdm.set_lock(RLock())  # for managing output contention
+        results = []
         p = Pool(processes=t_num, initializer=tqdm.set_lock, initargs=(tqdm.get_lock(),))
         for i in range(0, t_num):
             if i + 1 != t_num:
                 # print(i, i * div, (i + 1) * div)
-                p.apply_async(qfq, args=(file_list[i * div:(i + 1) * div], df_gbbq, cw_dict, i, start_date, end_date))
+                res = p.apply_async(qfq, args=(file_list[i * div:(i + 1) * div], df_gbbq, cw_dict, i, start_date, end_date))
             else:
                 # print(i, i * div, (i + 1) * div + mod)
-                p.apply_async(qfq, args=(file_list[i * div:(i + 1) * div + mod], df_gbbq, cw_dict, i, start_date, end_date))
+                res = p.apply_async(qfq, args=(file_list[i * div:(i + 1) * div + mod], df_gbbq, cw_dict, i, start_date, end_date))
+            results.append(res)
+        
+        for res in results:
+            try:
+                res.get()
+            except Exception as e:
+                print(f"子进程出错: {e}")
+
+        print('1111')
         p.close()
+        print('2222')
         p.join()
+        print('3333')
+
+        
 
     print('日线数据全部处理完成')
+    print("主进程正常退出", flush=True)
