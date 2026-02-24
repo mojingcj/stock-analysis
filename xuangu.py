@@ -12,6 +12,11 @@ from tqdm import tqdm
 import CeLue  # 个人策略文件，不分享
 import func
 import user_config as ucfg
+import warnings
+
+# === 关闭警告 ===
+warnings.simplefilter(action='ignore', category=FutureWarning)
+pd.options.mode.chained_assignment = None
 
 # 配置部分
 
@@ -35,13 +40,13 @@ def make_stocklist():
     stocklist = [i[:-4] for i in os.listdir(ucfg.tdx['csv_lday'])]  # 去文件名里的.csv，生成纯股票代码list
     print(f'生成股票列表, 共 {len(stocklist)} 只股票')
     print(f'剔除通达信概念股票: {要剔除的通达信概念}')
-    tmplist = []
-    df = func.get_TDX_blockfilecontent("block_gn.dat")
-    # 获取df中blockname列的值是ST板块的行，对应code列的值，转换为list。用filter函数与stocklist过滤，得出不包括ST股票的对象，最后转为list
-    for i in 要剔除的通达信概念:
-        tmplist = tmplist + df.loc[df['blockname'] == i]['code'].tolist()
-    stocklist = list(filter(lambda i: i not in tmplist, stocklist))
-    print(f'剔除通达信行业股票: {要剔除的通达信行业}')
+    # tmplist = []
+    # df = func.get_TDX_blockfilecontent("block_gn.dat")
+    # # 获取df中blockname列的值是ST板块的行，对应code列的值，转换为list。用filter函数与stocklist过滤，得出不包括ST股票的对象，最后转为list
+    # for i in 要剔除的通达信概念:
+    #     tmplist = tmplist + df.loc[df['blockname'] == i]['code'].tolist()
+    # stocklist = list(filter(lambda i: i not in tmplist, stocklist))
+    # print(f'剔除通达信行业股票: {要剔除的通达信行业}')
     tmplist = []
     df = pd.read_csv(ucfg.tdx['tdx_path'] + os.sep + 'T0002' + os.sep + 'hq_cache' + os.sep + "tdxhy.cfg",
                      sep='|', header=None, dtype='object')
@@ -206,7 +211,7 @@ if __name__ == '__main__':
             stocklist = stocklist + i.get()
 
     print(f'策略1执行完毕，已选出 {len(stocklist):>d} 只股票 用时 {(time.time() - starttime_tick):>.2f} 秒')
-    # print(stocklist)
+    print(stocklist)
 
     print(f'开始执行策略2')
     # 如果没有df_today

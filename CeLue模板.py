@@ -162,13 +162,13 @@ def 策略2(df, HS300_信号, start_date='', end_date=''):
     TJ06_MA60 = pd.Series(index=TJ06_MA60_DAY.index, dtype=float)  # 新建序列，传递索引
 
     i = 0
-    for k, v in TJ06_MA60_DAY.iteritems():
+    for k, v in TJ06_MA60_DAY.items():
         if i - v > 0:
             TJ06_MA60.iat[i] = MA60.iat[i - v]
         i = i + 1
 
     df = pd.concat([df, TJ06_MA60_DAY.rename('TJ06_MA60_DAY')], axis=1)
-    df.insert(df.shape[1], 'TJ06_MA60_LLV', np.NaN)
+    df.insert(df.shape[1], 'TJ06_MA60_LLV', np.nan)
     for index_date in df.loc[df['TJ06_MA60_DAY'] == 0].index.to_list():
         index_int = df.index.get_loc(index_date)
         df.at[index_date, 'TJ06_MA60_LLV'] = df.iloc[index_int - 20:index_int]['close'].min()

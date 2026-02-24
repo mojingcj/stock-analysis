@@ -22,6 +22,11 @@ from tqdm import tqdm
 from multiprocessing import Pool, RLock, freeze_support
 import func
 import user_config as ucfg
+import warnings
+
+# === 关闭警告 ===
+warnings.simplefilter(action='ignore', category=FutureWarning)
+pd.options.mode.chained_assignment = None
 
 
 def check_files_exist():

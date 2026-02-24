@@ -11,7 +11,7 @@ debug = False  # 是否开启调试日志输出  开=True  关=False
 
 # 目录最好事先手动建立好，不然程序会出错
 tdx = {
-    'tdx_path': 'd:/stock/通达信',  # 指定通达信目录
+    'tdx_path': 'D:\\LenovoSoftstore\\Install\\new_tdx64',  # 指定通达信目录
     'csv_lday': 'd:/TDXdata/lday_qfq',  # 指定csv格式日线数据保存目录
     'pickle': 'd:/TDXdata/pickle',  # 指定pickle格式日线数据保存目录
     'csv_index': 'd:/TDXdata/index',  # 指定指数保存目录
